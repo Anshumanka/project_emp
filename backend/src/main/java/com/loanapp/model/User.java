@@ -1,5 +1,6 @@
 package com.loanapp.model;
 
+import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -51,6 +52,7 @@ public class User {
     private Boolean isActive = true;
     
     @OneToMany(mappedBy = "applicant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonBackReference("user-loans")
     private List<LoanApplication> loanApplications;
     
     public enum UserRole {

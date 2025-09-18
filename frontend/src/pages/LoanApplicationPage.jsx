@@ -52,6 +52,9 @@ const LoanApplicationPage = () => {
   const [applicationId, setApplicationId] = useState(null);
   const navigate = useNavigate();
   const { id } = useParams();
+  
+  // Key for storing form data in localStorage
+  const STORAGE_KEY = 'loanApplicationDraft';
 
   const steps = [
     { number: 1, title: 'Personal Info', component: PersonalInfoStep },
@@ -66,7 +69,24 @@ const LoanApplicationPage = () => {
   useEffect(() => {
     if (id) {
       loadApplication(id);
+    } else {
+      // Load draft from localStorage if exists
+      const savedDraft = localStorage.getItem(STORAGE_KEY);
+      if (savedDraft) {
+        const { formData: savedFormData, applicationId: savedId } = JSON.parse(savedDraft);
+        setFormData(savedFormData);
+        if (savedId) {
+          setApplicationId(savedId);
+        }
+      }
     }
+    
+    // Cleanup function to save draft when component unmounts
+    return () => {
+      if (currentStep < steps.length) { // Only save if not on the final step
+        saveDraftToLocal();
+      }
+    };
   }, [id]);
 
   const loadApplication = async (applicationId) => {
@@ -77,6 +97,16 @@ const LoanApplicationPage = () => {
     } catch (error) {
       setError('Failed to load application');
     }
+  };
+  
+  // Save draft to localStorage
+  const saveDraftToLocal = () => {
+    const draft = {
+      formData,
+      applicationId,
+      timestamp: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
   };
 
   const handleInputChange = (field, value) => {
@@ -105,14 +135,11 @@ const LoanApplicationPage = () => {
     setError('');
     
     try {
-      if (applicationId) {
-        await loanAPI.updateApplication(applicationId, formData);
-      } else {
-        const response = await loanAPI.createApplication(formData);
-        setApplicationId(response.data.applicationId);
-      }
+      // Save to localStorage instead of making API call
+      saveDraftToLocal();
     } catch (error) {
-      setError('Failed to save progress');
+      console.error('Error saving draft:', error);
+      setError('Failed to save draft');
     } finally {
       setLoading(false);
     }
@@ -123,21 +150,30 @@ const LoanApplicationPage = () => {
     setError('');
     
     try {
-      if (!applicationId) {
+      // First try to create or update the application
+      let appId = applicationId;
+      if (!appId) {
         const response = await loanAPI.createApplication(formData);
-        setApplicationId(response.data.applicationId);
+        appId = response.data.applicationId;
+        setApplicationId(appId);
       } else {
-        await loanAPI.updateApplication(applicationId, formData);
+        await loanAPI.updateApplication(appId, formData);
       }
       
-      await loanAPI.submitApplication(applicationId);
+      // Then submit it
+      await loanAPI.submitApplication(appId);
       setSuccess('Application submitted successfully!');
       
+      // Clear the draft from localStorage after successful submission
+      localStorage.removeItem(STORAGE_KEY);
+      
+      // Redirect to dashboard after a short delay
       setTimeout(() => {
         navigate('/applicant/dashboard');
       }, 2000);
     } catch (error) {
-      setError('Failed to submit application');
+      console.error('Submission error:', error);
+      setError('Failed to submit application. Please check all fields and try again.');
     } finally {
       setLoading(false);
     }

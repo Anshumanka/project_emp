@@ -1,8 +1,11 @@
 package com.loanapp.controller;
 
+import com.loanapp.dto.LoanApplicationDTO;
 import com.loanapp.model.ApplicationHistory;
 import com.loanapp.model.LoanApplication;
+import com.loanapp.model.User;
 import com.loanapp.service.LoanService;
+import com.loanapp.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/applicant")
@@ -20,13 +24,19 @@ public class LoanApplicationController {
     @Autowired
     private LoanService loanService;
     
+    @Autowired
+    private UserService userService;
+    
     @PostMapping("/applications")
-    public ResponseEntity<?> createApplication(@Valid @RequestBody LoanApplication loanApplication, 
+    public ResponseEntity<?> createApplication(@Valid @RequestBody LoanApplicationDTO loanApplicationDTO, 
                                              HttpServletRequest request) {
         try {
             Long userId = (Long) request.getAttribute("userId");
+            User applicant = userService.getUserById(userId);
+            LoanApplication loanApplication = loanApplicationDTO.toEntity();
+            loanApplication.setApplicant(applicant);
             LoanApplication createdApplication = loanService.createLoanApplication(loanApplication, userId);
-            return ResponseEntity.ok(createdApplication);
+            return ResponseEntity.ok(LoanApplicationDTO.fromEntity(createdApplication));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error: " + e.getMessage());
         }
@@ -34,12 +44,24 @@ public class LoanApplicationController {
     
     @PutMapping("/applications/{applicationId}")
     public ResponseEntity<?> updateApplication(@PathVariable Long applicationId,
-                                             @Valid @RequestBody LoanApplication loanApplication,
+                                             @Valid @RequestBody LoanApplicationDTO loanApplicationDTO,
                                              HttpServletRequest request) {
         try {
             Long userId = (Long) request.getAttribute("userId");
+            LoanApplication existingApplication = loanService.getApplicationById(applicationId);
+            
+            // Check if user owns this application
+            if (!existingApplication.getApplicant().getUserId().equals(userId)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
+            }
+            
+            // Update the existing application with DTO values
+            LoanApplication loanApplication = loanApplicationDTO.toEntity();
+            loanApplication.setApplicationId(applicationId);
+            loanApplication.setApplicant(existingApplication.getApplicant());
+            
             LoanApplication updatedApplication = loanService.updateLoanApplication(applicationId, loanApplication, userId);
-            return ResponseEntity.ok(updatedApplication);
+            return ResponseEntity.ok(LoanApplicationDTO.fromEntity(updatedApplication));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error: " + e.getMessage());
         }
@@ -51,7 +73,7 @@ public class LoanApplicationController {
         try {
             Long userId = (Long) request.getAttribute("userId");
             LoanApplication submittedApplication = loanService.submitApplication(applicationId, userId);
-            return ResponseEntity.ok(submittedApplication);
+            return ResponseEntity.ok(LoanApplicationDTO.fromEntity(submittedApplication));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error: " + e.getMessage());
         }
@@ -62,7 +84,10 @@ public class LoanApplicationController {
         try {
             Long userId = (Long) request.getAttribute("userId");
             List<LoanApplication> applications = loanService.getApplicationsByApplicant(userId);
-            return ResponseEntity.ok(applications);
+            List<LoanApplicationDTO> applicationDTOs = applications.stream()
+                .map(LoanApplicationDTO::fromEntity)
+                .collect(Collectors.toList());
+            return ResponseEntity.ok(applicationDTOs);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error: " + e.getMessage());
         }
@@ -80,7 +105,7 @@ public class LoanApplicationController {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
             }
             
-            return ResponseEntity.ok(application);
+            return ResponseEntity.ok(LoanApplicationDTO.fromEntity(application));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error: " + e.getMessage());
         }

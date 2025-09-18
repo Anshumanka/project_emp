@@ -1,5 +1,6 @@
 package com.loanapp.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,6 +18,7 @@ public class Document {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "APPLICATION_ID", nullable = false)
+    @JsonBackReference("loan-documents")
     private LoanApplication loanApplication;
     
     @NotBlank

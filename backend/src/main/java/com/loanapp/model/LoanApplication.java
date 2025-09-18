@@ -1,5 +1,6 @@
 package com.loanapp.model;
 
+import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -22,6 +23,8 @@ public class LoanApplication {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "APPLICANT_ID", nullable = false)
+    @JsonBackReference("user-loans")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private User applicant;
     
     // Personal Information
@@ -44,6 +47,10 @@ public class LoanApplication {
     @Size(max = 50)
     @Column(name = "NATIONALITY")
     private String nationality;
+    
+    @Column(name = "EXISTING_EMIS", precision = 15, scale = 2)
+    @DecimalMin("0.0")
+    private BigDecimal existingEMIs;
     
     @Size(max = 500)
     @Column(name = "CURRENT_ADDRESS")
@@ -91,10 +98,6 @@ public class LoanApplication {
     @Column(name = "OTHER_INCOME", precision = 15, scale = 2)
     private BigDecimal otherIncome;
     
-    @DecimalMin("0.0")
-    @Column(name = "EXISTING_EMIS", precision = 15, scale = 2)
-    private BigDecimal existingEmis;
-    
     @Size(max = 200)
     @Column(name = "BANK_ACCOUNT_DETAILS")
     private String bankAccountDetails;
@@ -124,10 +127,12 @@ public class LoanApplication {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ASSIGNED_MAKER_ID")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "loanApplications"})
     private User assignedMaker;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ASSIGNED_CHECKER_ID")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "loanApplications"})
     private User assignedChecker;
     
     @Column(name = "MAKER_NOTES", length = 2000)
@@ -156,9 +161,11 @@ public class LoanApplication {
     private LocalDateTime checkerProcessedAt;
     
     @OneToMany(mappedBy = "loanApplication", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonManagedReference("loan-documents")
     private List<Document> documents;
     
     @OneToMany(mappedBy = "loanApplication", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonManagedReference("loan-history")
     private List<ApplicationHistory> applicationHistory;
     
     public enum ApplicationStatus {
@@ -324,12 +331,12 @@ public class LoanApplication {
         this.otherIncome = otherIncome;
     }
     
-    public BigDecimal getExistingEmis() {
-        return existingEmis;
+    public BigDecimal getExistingEMIs() {
+        return existingEMIs;
     }
     
-    public void setExistingEmis(BigDecimal existingEmis) {
-        this.existingEmis = existingEmis;
+    public void setExistingEMIs(BigDecimal existingEMIs) {
+        this.existingEMIs = existingEMIs;
     }
     
     public String getBankAccountDetails() {

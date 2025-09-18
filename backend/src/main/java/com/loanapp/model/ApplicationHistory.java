@@ -1,5 +1,7 @@
 package com.loanapp.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,10 +19,12 @@ public class ApplicationHistory {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "APPLICATION_ID", nullable = false)
+    @JsonBackReference("loan-history")
     private LoanApplication loanApplication;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "USER_ID", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "loanApplications"})
     private User user;
     
     @NotBlank

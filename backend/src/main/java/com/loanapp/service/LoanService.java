@@ -32,13 +32,18 @@ public class LoanService {
                 .orElseThrow(() -> new RuntimeException("Applicant not found"));
         
         loanApplication.setApplicant(applicant);
-        loanApplication.setStatus(LoanApplication.ApplicationStatus.DRAFT);
+        loanApplication.setStatus(LoanApplication.ApplicationStatus.SUBMITTED);
+        loanApplication.setSubmittedAt(LocalDateTime.now());
+        
+        // Assign to next available maker
+        User assignedMaker = assignToNextMaker();
+        loanApplication.setAssignedMaker(assignedMaker);
         
         LoanApplication savedApplication = loanApplicationRepository.save(loanApplication);
         
         // Create history entry
         createHistoryEntry(savedApplication, applicant, "APPLICATION_CREATED", 
-                          null, LoanApplication.ApplicationStatus.DRAFT, "Application created");
+                          null, LoanApplication.ApplicationStatus.SUBMITTED, "Application created and submitted");
         
         return savedApplication;
     }
@@ -80,17 +85,12 @@ public class LoanService {
             throw new RuntimeException("Unauthorized to submit this application");
         }
         
-        if (!application.getStatus().equals(LoanApplication.ApplicationStatus.DRAFT)) {
-            throw new RuntimeException("Application can only be submitted from DRAFT status");
+        if (!application.getStatus().equals(LoanApplication.ApplicationStatus.SUBMITTED)) {
+            throw new RuntimeException("Application is already in a submitted state");
         }
-        
-        // Assign to next available maker
-        User assignedMaker = assignToNextMaker();
         
         LoanApplication.ApplicationStatus oldStatus = application.getStatus();
         application.setStatus(LoanApplication.ApplicationStatus.PENDING_WITH_MAKER);
-        application.setSubmittedAt(LocalDateTime.now());
-        application.setAssignedMaker(assignedMaker);
         
         LoanApplication savedApplication = loanApplicationRepository.save(application);
         
@@ -113,7 +113,10 @@ public class LoanService {
             throw new RuntimeException("User is not authorized as a maker");
         }
         
-        if (!application.getStatus().equals(LoanApplication.ApplicationStatus.PENDING_WITH_MAKER)) {
+        LoanApplication.ApplicationStatus status = application.getStatus();
+        if (!(status == LoanApplication.ApplicationStatus.PENDING_WITH_MAKER || 
+              status == LoanApplication.ApplicationStatus.SUBMITTED || 
+              status == LoanApplication.ApplicationStatus.DRAFT)) {
             throw new RuntimeException("Application is not pending with maker");
         }
         
@@ -264,7 +267,7 @@ public class LoanService {
         // Financial Details
         if (updated.getMonthlyIncome() != null) existing.setMonthlyIncome(updated.getMonthlyIncome());
         if (updated.getOtherIncome() != null) existing.setOtherIncome(updated.getOtherIncome());
-        if (updated.getExistingEmis() != null) existing.setExistingEmis(updated.getExistingEmis());
+        if (updated.getExistingEMIs() != null) existing.setExistingEMIs(updated.getExistingEMIs());
         if (updated.getBankAccountDetails() != null) existing.setBankAccountDetails(updated.getBankAccountDetails());
         
         // Loan Details

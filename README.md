@@ -148,6 +148,8 @@ DRAFT → SUBMITTED → PENDING_WITH_MAKER → PENDING_WITH_CHECKER → APPROVED
 
 ## 🛠️ API Endpoints
 
+📚 **API Documentation**: [View in Postman](https://documenter.getpostman.com/view/33431904/2sB3HrkxF1)
+
 ### Authentication
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
@@ -158,6 +160,11 @@ DRAFT → SUBMITTED → PENDING_WITH_MAKER → PENDING_WITH_CHECKER → APPROVED
 - `PUT /api/applications/{id}` - Update application
 - `POST /api/applications/{id}/submit` - Submit application
 - `GET /api/applications/my` - Get user's applications
+
+### Documents
+- `POST /api/documents/upload` - Upload a document
+- `GET /api/documents/{id}` - Get document by ID
+- `GET /api/applications/{id}/documents` - Get all documents for an application
 
 ### Maker Operations
 - `GET /api/maker/applications` - Get pending applications

@@ -1,17 +1,34 @@
 import React from 'react';
 import { Navbar, Nav, Container, Dropdown } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { isAuthenticated, getUser, logout } from '../utils/auth';
 
 const Header = () => {
   const user = getUser();
+  const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
+    navigate('/login');
+  };
+
+  const getDashboardPath = () => {
+    if (!user?.role) return '/';
+    
+    switch(user.role) {
+      case 'LOAN_APPLICANT':
+        return '/applicant/dashboard';
+      case 'MAKER':
+        return '/maker/dashboard';
+      case 'CHECKER':
+        return '/checker/dashboard';
+      default:
+        return '/';
+    }
   };
 
   return (
-    <Navbar bg="primary" variant="dark" expand="lg" className="mb-0">
+    <Navbar variant="dark" expand="lg" className="mb-0 custom-header">
       <Container>
         <Navbar.Brand as={Link} to="/">
           <i className="bi bi-bank me-2"></i>
@@ -28,7 +45,7 @@ const Header = () => {
               </>
             ) : (
               <>
-                <Nav.Link as={Link} to="/dashboard">Dashboard</Nav.Link>
+                <Nav.Link as={Link} to={getDashboardPath()}>Dashboard</Nav.Link>
                 <Dropdown align="end">
                   <Dropdown.Toggle variant="outline-light" id="dropdown-basic">
                     <i className="bi bi-person-circle me-1"></i>
@@ -36,7 +53,7 @@ const Header = () => {
                   </Dropdown.Toggle>
                   <Dropdown.Menu>
                     <Dropdown.Item disabled>
-                      <small className="text-muted">{user?.role}</small>
+                      <small className="text-muted">{user?.role?.replace(/_/g, ' ')}</small>
                     </Dropdown.Item>
                     <Dropdown.Divider />
                     <Dropdown.Item onClick={handleLogout}>
